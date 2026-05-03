@@ -1,0 +1,14 @@
+target/
+*.jar
+*.war
+*.class
+.idea/
+*.iml
+.vscode/
+.DS_Store
+*.log
+models/
+.env
+.env.*
+!.env.example
+.claude/

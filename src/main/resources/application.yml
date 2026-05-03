@@ -1,0 +1,140 @@
+spring:
+  application:
+    name: city-complaints-spring
+
+  # Virtual threads (Java 21) — makes blocking JDBC cheap, matches Python's async model
+  threads:
+    virtual:
+      enabled: true
+
+  # R2DBC — kept for ReactiveRedisTemplate / future reactive use
+  r2dbc:
+    url: r2dbc:postgresql://${DATABASE_HOST:localhost}:${DATABASE_PORT:5432}/${DATABASE_NAME:citycomplaints}
+    username: ${DATABASE_USER:appuser}
+    password: ${DATABASE_PASSWORD:apppassword}
+    pool:
+      min-idle: 2
+      max-size: 10
+      validation-query: SELECT 1
+
+  # JDBC DataSource — primary database access via JdbcTemplate
+  datasource:
+    url: jdbc:postgresql://${DATABASE_HOST:localhost}:${DATABASE_PORT:5432}/${DATABASE_NAME:citycomplaints}
+    username: ${DATABASE_USER:appuser}
+    password: ${DATABASE_PASSWORD:apppassword}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      minimum-idle: 2
+      maximum-pool-size: 10
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+
+  # Redis (Reactive — Lettuce)
+  redis:
+    host: ${REDIS_HOST:localhost}
+    port: ${REDIS_PORT:6379}
+    timeout: 60000ms
+    lettuce:
+      pool:
+        min-idle: 1
+        max-active: 10
+
+  # Jackson
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+      indent-output: true
+    deserialization:
+      fail-on-unknown-properties: false
+    default-property-inclusion: non_null
+
+# Server
+server:
+  port: ${SERVER_PORT:8000}
+  compression:
+    enabled: true
+  servlet:
+    context-path: /
+
+# Logging
+logging:
+  level:
+    root: ${LOG_LEVEL:INFO}
+    com.citycomplaints: ${LOG_LEVEL:INFO}
+    org.springframework: WARN
+    org.springframework.security: ${LOG_LEVEL:INFO}
+  pattern:
+    console: "%d{ISO8601} %-5level %logger{40} : %msg%n"
+  file:
+    name: logs/application.log
+    max-size: 10MB
+    max-history: 30
+
+# Actuator / Metrics
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics,prometheus
+      base-path: /actuator
+  endpoint:
+    health:
+      show-details: always
+    metrics:
+      enabled: true
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+
+# Application config
+app:
+  jwt:
+    secret: ${JWT_SECRET:change-me-in-production-use-256-bit-random-string}
+    algorithm: HS256
+    expire-minutes: ${JWT_EXPIRE_MINUTES:1440}
+
+  admin:
+    secret: ${ADMIN_SECRET:admin-secret-change-in-production}
+
+  embedding:
+    model: ${EMBEDDING_MODEL:all-MiniLM-L6-v2}
+    model-path: ${ONNX_MODEL_PATH:models/all-MiniLM-L6-v2.onnx}
+    vocab-path: ${VOCAB_PATH:models/vocab.txt}
+
+  geo:
+    radius-meters: ${GEO_RADIUS_METERS:200.0}
+    h3-resolution: ${H3_RESOLUTION:10}
+
+  grouping:
+    window-days: ${GROUPING_WINDOW_DAYS:30}
+    cosine-threshold-auto: ${COSINE_THRESHOLD_AUTO:0.80}
+    cosine-threshold-review: ${COSINE_THRESHOLD_REVIEW:0.70}
+
+  webhook:
+    timeout-seconds: ${WEBHOOK_TIMEOUT_SECONDS:5}
+
+---
+# Development Profile
+spring:
+  config:
+    activate:
+      on-profile: dev
+
+logging:
+  level:
+    root: DEBUG
+    com.citycomplaints: DEBUG
+
+---
+# Production Profile
+spring:
+  config:
+    activate:
+      on-profile: prod
+
+logging:
+  level:
+    root: INFO
+    com.citycomplaints: INFO
